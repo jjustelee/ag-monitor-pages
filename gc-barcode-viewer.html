@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Jace B-gen. v3.5</title>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <style>
+      :root {
+        font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        color: #142036;
+        background: #f4f7fb;
+      }
+      * { box-sizing: border-box; }
+      body { min-width: 860px; margin: 0; background: #f4f7fb; transition: background-color .12s ease; }
+      body[data-tone="blue"] { --scan-accent: #2563eb; background: #bfdbfe; }
+      body[data-tone="red"] { --scan-accent: #dc2626; background: #fecaca; }
+      body[data-tone="green"] { --scan-accent: #16a34a; background: #bbf7d0; }
+      body[data-tone="blue"] main { animation: scan-blue .22s ease-out; }
+      body[data-tone="red"] main { animation: scan-red .22s ease-out; }
+      body[data-tone="green"] main { animation: scan-green .22s ease-out; }
+      body[data-tone="blue"] main,
+      body[data-tone="red"] main,
+      body[data-tone="green"] main { box-shadow: inset 0 7px 0 var(--scan-accent); }
+      body[data-tone="blue"] .barcode-card:first-child { border-color: var(--scan-accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, .22); }
+      body[data-tone="red"] .barcode-card:first-child { border-color: var(--scan-accent); box-shadow: 0 0 0 2px rgba(220, 38, 38, .2); }
+      body[data-tone="green"] .barcode-card:first-child { border-color: var(--scan-accent); box-shadow: 0 0 0 2px rgba(22, 163, 74, .22); }
+      body[data-tone="blue"] .progress span,
+      body[data-tone="red"] .progress span,
+      body[data-tone="green"] .progress span { background: var(--scan-accent); }
+      @keyframes scan-blue { from { background-color: #eff6ff; } to { background-color: transparent; } }
+      @keyframes scan-red { from { background-color: #fff1f2; } to { background-color: transparent; } }
+      @keyframes scan-green { from { background-color: #f0fdf4; } to { background-color: transparent; } }
+      button, input, textarea { font: inherit; }
+      header {
+        height: 62px; display: flex; align-items: center; padding: 0 28px;
+        border-bottom: 1px solid #dbe3ee; background: #0f1b33; color: #fff;
+      }
+      h1 { margin: 0; font-size: 23px; font-weight: 800; }
+      .cross-dock-badge { margin-left: 12px; padding: 5px 9px; border-radius: 5px; background: #fbbf24; color: #422006; font-size: 14px; font-weight: 850; line-height: 1; }
+      .cross-dock-badge[hidden] { display: none; }
+      .reset-button { margin-left: auto; height: 36px; padding: 0 15px; border: 1px solid #52617a; border-radius: 6px; background: #172641; color: #fff; font-size: 14px; font-weight: 750; cursor: pointer; }
+      .reset-button:hover { background: #243654; }
+      main { height: calc(100vh - 62px); min-height: 600px; display: flex; flex-direction: column; padding: 18px 24px 16px; }
+      .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+      .metric { min-height: 72px; padding: 12px 15px; border: 1px solid #dbe3ee; border-radius: 7px; background: #fff; }
+      .metric span { display: block; margin-bottom: 4px; color: #687891; font-size: 14px; font-weight: 650; }
+      .metric strong { font-size: 26px; font-weight: 800; }
+      .progress { height: 5px; margin-bottom: 14px; overflow: hidden; border-radius: 3px; background: #dfe6ef; }
+      .progress span { display: block; width: 0; height: 100%; background: #1769e0; transition: width .16s ease; }
+      .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .barcode-card { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #d5deea; border-radius: 8px; background: #fff; }
+      .card-head { height: 52px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid #e3e9f1; }
+      .card-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+      .card-head span { margin-left: auto; color: #65758d; font-size: 14px; font-weight: 650; }
+      .barcode-stage { flex: 1; min-height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; }
+      .barcode-stage svg { width: min(100%, 720px); max-height: 180px; }
+      .barcode-text { max-width: 100%; margin: 10px 0 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(26px, 2.6vw, 40px); font-weight: 800; text-align: center; }
+      .barcode-name { max-width: 92%; margin: 7px 0 0; overflow: hidden; color: #64748b; font-size: 15px; font-weight: 600; line-height: 1.4; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+      .copy-value { cursor: pointer; transition: color .12s ease; }
+      .copy-value:hover { color: #1769e0; text-decoration: underline; text-underline-offset: 3px; }
+      .empty { color: #94a3b8; font-size: 16px; font-weight: 650; }
+      .card-actions { min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 14px; border-top: 1px solid #e3e9f1; background: #f8fafc; }
+      .button { height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0 18px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #26364f; font-size: 15px; font-weight: 750; cursor: pointer; }
+      .button:hover { background: #f1f5f9; }
+      .button.primary { border-color: #1769e0; background: #1769e0; color: #fff; }
+      .button:disabled { opacity: .4; cursor: default; }
+      .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+      .nav .button { min-width: 128px; }
+      .nav-status { color: #526078; font-size: 15px; font-weight: 650; text-align: center; }
+      details { margin-top: 12px; border: 1px solid #dbe3ee; border-radius: 7px; background: #fff; }
+      summary { padding: 10px 14px; color: #526078; font-size: 15px; font-weight: 750; cursor: pointer; }
+      .editor { display: grid; grid-template-columns: 1fr 300px 140px auto; gap: 10px; padding: 0 14px 14px; }
+      textarea, input { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; color: #172033; background: #fff; }
+      textarea { height: 80px; padding: 9px 10px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+      input { height: 40px; padding: 0 10px; font-size: 15px; font-weight: 650; }
+      textarea:focus, input:focus { border-color: #1769e0; box-shadow: 0 0 0 3px rgba(23, 105, 224, .1); }
+      .editor .button { height: 40px; align-self: end; }
+      .toast { position: fixed; left: 50%; bottom: 24px; z-index: 5; transform: translateX(-50%); padding: 10px 14px; border-radius: 6px; background: #172033; color: #fff; font-size: 14px; font-weight: 650; opacity: 0; pointer-events: none; transition: opacity .15s; }
+      .toast.show { opacity: 1; }
+      @media (max-height: 720px) {
+        main { padding-top: 12px; }
+        .summary { margin-bottom: 9px; }
+        .metric { min-height: 58px; padding: 8px 12px; }
+        .metric strong { font-size: 23px; }
+        .barcode-stage { min-height: 180px; padding: 10px; }
+        .barcode-stage svg { max-height: 130px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Jace B-gen. v3.5</h1>
+      <span class="cross-dock-badge" data-cross-dock hidden>CROSS_DOCK</span>
+      <button class="reset-button" type="button" data-action="reset">전체 초기화</button>
+    </header>
+    <main>
+      <section class="summary" aria-label="작업 요약">
+        <div class="metric"><span>진행</span><strong data-current>0 / 0</strong></div>
+        <div class="metric"><span>GC당 상품수량</span><strong data-quantity>0</strong></div>
+        <div class="metric"><span>누적수량</span><strong data-loaded>0</strong></div>
+        <div class="metric"><span>전체수량</span><strong data-total>0</strong></div>
+      </section>
+      <div class="progress"><span data-progress></span></div>
+
+      <section class="workspace">
+        <article class="barcode-card">
+          <div class="card-head"><h2>멀티 GC 바코드</h2><span data-ct>조회 결과 대기</span></div>
+          <div class="barcode-stage" data-gc-stage>
+            <span class="empty">GC 조회 결과를 기다리고 있습니다.</span>
+          </div>
+          <div class="card-actions"><button class="button" type="button" data-copy="gc" disabled>GC 이미지 복사</button></div>
+        </article>
+
+        <article class="barcode-card">
+          <div class="card-head"><h2>상품 바코드</h2><span>작업 중 고정</span></div>
+          <div class="barcode-stage" data-product-stage>
+            <span class="empty">상품 바코드를 기다리고 있습니다.</span>
+          </div>
+          <div class="card-actions"><button class="button" type="button" data-copy="product" disabled>상품 이미지 복사</button></div>
+        </article>
+      </section>
+
+      <nav class="nav" aria-label="GC 이동">
+        <button class="button" type="button" data-action="prev" disabled>← 이전 GC</button>
+        <div class="nav-status" data-status>조회 앱에서 바코드 생성을 실행하세요.</div>
+        <button class="button primary" type="button" data-action="next" disabled>다음 GC →</button>
+      </nav>
+
+      <details>
+        <summary>직접 입력 / 수정</summary>
+        <div class="editor">
+          <textarea data-edit-gcs placeholder="GC 바코드를 줄바꿈으로 입력하세요"></textarea>
+          <input data-edit-product type="text" placeholder="상품 바코드">
+          <input data-edit-quantity type="number" min="1" value="1" aria-label="GC당 상품수량">
+          <button class="button primary" type="button" data-action="apply">적용</button>
+        </div>
+      </details>
+    </main>
+    <div class="toast" data-toast></div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const state = { gcBarcodes: [], productBarcode: '', productName: '', crossDock: false, quantity: 1, ctBarcode: '', index: 0 };
+        const currentEl = document.querySelector('[data-current]');
+        const quantityEl = document.querySelector('[data-quantity]');
+        const loadedEl = document.querySelector('[data-loaded]');
+        const totalEl = document.querySelector('[data-total]');
+        const progressEl = document.querySelector('[data-progress]');
+        const gcStage = document.querySelector('[data-gc-stage]');
+        const productStage = document.querySelector('[data-product-stage]');
+        const ctEl = document.querySelector('[data-ct]');
+        const statusEl = document.querySelector('[data-status]');
+        const prevButton = document.querySelector('[data-action="prev"]');
+        const nextButton = document.querySelector('[data-action="next"]');
+        const gcCopyButton = document.querySelector('[data-copy="gc"]');
+        const productCopyButton = document.querySelector('[data-copy="product"]');
+        const gcsInput = document.querySelector('[data-edit-gcs]');
+        const productInput = document.querySelector('[data-edit-product]');
+        const quantityInput = document.querySelector('[data-edit-quantity]');
+        const toastEl = document.querySelector('[data-toast]');
+        const crossDockEl = document.querySelector('[data-cross-dock]');
+        let readyTimer;
+
+        const clean = (value) => String(value ?? '').trim().toUpperCase();
+        const unique = (values) => [...new Set(values.map(clean).filter(Boolean))];
+
+        const showToast = (message) => {
+          toastEl.textContent = message;
+          toastEl.classList.add('show');
+          setTimeout(() => toastEl.classList.remove('show'), 1600);
+        };
+
+        const barcodeMarkup = (value, id) => {
+          const wrapper = document.createElement('div');
+          wrapper.style.width = '100%';
+          wrapper.style.display = 'flex';
+          wrapper.style.flexDirection = 'column';
+          wrapper.style.alignItems = 'center';
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.id = id;
+          const text = document.createElement('p');
+          text.className = 'barcode-text';
+          text.textContent = value;
+          text.dataset.copyText = value;
+          text.title = '클릭하여 텍스트 복사';
+          text.classList.add('copy-value');
+          wrapper.append(svg, text);
+          return { wrapper, svg };
+        };
+
+        const drawBarcode = (stage, value, id, secondaryText = '') => {
+          stage.replaceChildren();
+          if (!value) {
+            const empty = document.createElement('span');
+            empty.className = 'empty';
+            empty.textContent = '바코드 값이 없습니다.';
+            stage.appendChild(empty);
+            return;
+          }
+          if (typeof window.JsBarcode !== 'function') {
+            const error = document.createElement('span');
+            error.className = 'empty';
+            error.textContent = '바코드 라이브러리를 불러오지 못했습니다.';
+            stage.appendChild(error);
+            return;
+          }
+          const { wrapper, svg } = barcodeMarkup(value, id);
+          if (secondaryText) {
+            const name = document.createElement('p');
+            name.className = 'barcode-name';
+            name.textContent = secondaryText;
+            wrapper.appendChild(name);
+          }
+          stage.appendChild(wrapper);
+          try {
+            window.JsBarcode(svg, value, {
+              format: 'CODE128', lineColor: '#000000', width: 2.1,
+              height: 112, displayValue: false, margin: 8
+            });
+          } catch {
+            stage.replaceChildren();
+            const error = document.createElement('span');
+            error.className = 'empty';
+            error.textContent = '바코드를 생성할 수 없는 값입니다.';
+            stage.appendChild(error);
+          }
+        };
+
+        const render = () => {
+          const count = state.gcBarcodes.length;
+          const currentGc = count ? state.gcBarcodes[state.index] : '';
+          const completed = count ? state.index + 1 : 0;
+          const isLast = count > 0 && state.index === count - 1;
+          document.body.dataset.tone = count
+            ? (isLast ? 'green' : (state.index % 2 === 0 ? 'blue' : 'red'))
+            : 'idle';
+          currentEl.textContent = `${completed} / ${count}`;
+          quantityEl.textContent = state.quantity.toLocaleString('ko-KR');
+          loadedEl.textContent = (completed * state.quantity).toLocaleString('ko-KR');
+          totalEl.textContent = (count * state.quantity).toLocaleString('ko-KR');
+          progressEl.style.width = count ? `${(completed / count) * 100}%` : '0%';
+          ctEl.textContent = state.ctBarcode || `${count}개 GC`;
+          ctEl.dataset.copyText = state.ctBarcode || '';
+          ctEl.classList.toggle('copy-value', Boolean(state.ctBarcode));
+          ctEl.title = state.ctBarcode ? '클릭하여 CT 바코드 복사' : '';
+          crossDockEl.hidden = !state.crossDock;
+          statusEl.textContent = count
+            ? (isLast ? '마지막 GC · 최종 스캔 항목' : `${completed}번째 GC · 스캔 후 → 키로 이동`)
+            : '조회 앱에서 바코드 생성을 실행하세요.';
+          prevButton.disabled = state.index <= 0;
+          nextButton.disabled = !count || state.index >= count - 1;
+          gcCopyButton.disabled = !currentGc;
+          productCopyButton.disabled = !state.productBarcode;
+          drawBarcode(gcStage, currentGc, 'gc-barcode-svg');
+          drawBarcode(productStage, state.productBarcode, 'product-barcode-svg', state.productName);
+        };
+
+        const applyPayload = (payload) => {
+          const gcBarcodes = unique(Array.isArray(payload?.gcBarcodes) ? payload.gcBarcodes : []);
+          const productBarcode = clean(payload?.productBarcode);
+          const quantity = Number(payload?.quantity);
+          if (!gcBarcodes.length || !productBarcode || !Number.isFinite(quantity) || quantity < 1) {
+            showToast('전달된 바코드 정보를 확인하세요.');
+            return;
+          }
+          state.gcBarcodes = gcBarcodes;
+          state.productBarcode = productBarcode;
+          state.productName = String(payload?.productName ?? '').trim();
+          state.crossDock = Boolean(payload?.crossDock);
+          state.quantity = Math.floor(quantity);
+          state.ctBarcode = clean(payload?.ctBarcode);
+          state.index = 0;
+          gcsInput.value = gcBarcodes.join('\n');
+          productInput.value = productBarcode;
+          quantityInput.value = String(state.quantity);
+          render();
+        };
+
+        const resetAll = () => {
+          state.gcBarcodes = [];
+          state.productBarcode = '';
+          state.productName = '';
+          state.crossDock = false;
+          state.quantity = 1;
+          state.ctBarcode = '';
+          state.index = 0;
+          gcsInput.value = '';
+          productInput.value = '';
+          quantityInput.value = '1';
+          render();
+          showToast('초기화되었습니다.');
+        };
+
+        const copyText = async (value, label) => {
+          if (!value) return;
+          try {
+            await navigator.clipboard.writeText(value);
+            showToast(`${label}가 복사되었습니다.`);
+          } catch {
+            showToast('텍스트 복사를 지원하지 않는 브라우저입니다.');
+          }
+        };
+
+        const copyBarcode = async (svgId, value, label, secondaryText = '') => {
+          const svg = document.getElementById(svgId);
+          if (!svg || !value) return;
+          let url = '';
+          try {
+            const source = new XMLSerializer().serializeToString(svg);
+            const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+            url = URL.createObjectURL(blob);
+            const image = new Image();
+            await new Promise((resolve, reject) => {
+              image.onload = resolve;
+              image.onerror = reject;
+              image.src = url;
+            });
+
+            const barcodeWidth = Math.max(image.width * 2, 820);
+            const barcodeHeight = Math.max(image.height * 2, 210);
+            const canvas = document.createElement('canvas');
+            canvas.width = barcodeWidth + 80;
+            canvas.height = barcodeHeight + (secondaryText ? 125 : 90);
+            const context = canvas.getContext('2d');
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 40, 16, barcodeWidth, barcodeHeight);
+            context.fillStyle = '#111827';
+            context.textAlign = 'center';
+            context.font = '700 34px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+            context.fillText(value, canvas.width / 2, barcodeHeight + 58, canvas.width - 60);
+            if (secondaryText) {
+              context.fillStyle = '#64748b';
+              context.font = '600 22px sans-serif';
+              context.fillText(secondaryText, canvas.width / 2, barcodeHeight + 96, canvas.width - 60);
+            }
+
+            const png = await new Promise((resolve, reject) => {
+              canvas.toBlob(result => result ? resolve(result) : reject(new Error('PNG_FAILED')), 'image/png');
+            });
+            try {
+              await navigator.clipboard.write([new ClipboardItem({
+                'image/png': png,
+                'text/plain': new Blob([value], { type: 'text/plain' })
+              })]);
+              showToast(`${label} 이미지와 텍스트가 복사되었습니다.`);
+            } catch {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+              showToast(`${label} 이미지가 복사되었습니다.`);
+            }
+          } catch {
+            showToast('이미지 복사를 지원하지 않는 브라우저입니다.');
+          } finally {
+            if (url) URL.revokeObjectURL(url);
+          }
+        };
+
+        document.addEventListener('click', event => {
+          const action = event.target.closest('[data-action]')?.dataset.action;
+          const copyValue = event.target.closest('[data-copy-text]')?.dataset.copyText;
+          if (copyValue) copyText(copyValue, '바코드 텍스트');
+          if (action === 'prev' && state.index > 0) {
+            state.index -= 1;
+            render();
+          }
+          if (action === 'next' && state.index < state.gcBarcodes.length - 1) {
+            state.index += 1;
+            render();
+          }
+          if (action === 'apply') {
+            applyPayload({
+              gcBarcodes: gcsInput.value.split(/[\n,\t :]+/),
+              productBarcode: productInput.value,
+              quantity: quantityInput.value,
+              ctBarcode: state.ctBarcode
+            });
+          }
+          if (action === 'reset') resetAll();
+          if (event.target.closest('[data-copy="gc"]')) {
+            copyBarcode('gc-barcode-svg', state.gcBarcodes[state.index], 'GC');
+          }
+          if (event.target.closest('[data-copy="product"]')) {
+            copyBarcode('product-barcode-svg', state.productBarcode, '상품', state.productName);
+          }
+        });
+
+        document.addEventListener('keydown', event => {
+          if (['INPUT', 'TEXTAREA'].includes(event.target.tagName)) return;
+          if (event.key === 'ArrowRight' && state.index < state.gcBarcodes.length - 1) {
+            event.preventDefault();
+            state.index += 1;
+            render();
+          }
+          if (event.key === 'ArrowLeft' && state.index > 0) {
+            event.preventDefault();
+            state.index -= 1;
+            render();
+          }
+        });
+
+        gcsInput.addEventListener('input', () => {
+          gcsInput.value = gcsInput.value.toUpperCase();
+        });
+
+        window.addEventListener('message', event => {
+          if (event.source !== window.opener || event.data?.type !== 'GC_BARCODE_DATA') return;
+          clearInterval(readyTimer);
+          applyPayload(event.data.payload);
+        });
+
+        const notifyReady = () => {
+          if (window.opener) window.opener.postMessage({ type: 'GC_BARCODE_VIEWER_READY' }, '*');
+        };
+        let readyCount = 0;
+        readyTimer = setInterval(() => {
+          notifyReady();
+          readyCount += 1;
+          if (readyCount >= 40) clearInterval(readyTimer);
+        }, 250);
+        notifyReady();
+        render();
+      })();
+    </script>
+  </body>
+</html>
